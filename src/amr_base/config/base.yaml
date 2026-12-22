@@ -1,0 +1,17 @@
+# amr_base parameters. Keep decimal points on numbers (ROS is strict: 1 is an int, 1.0 is a float).
+amr_base:
+  ros__parameters:
+    port: /dev/ttyACM0
+    wheel_radius: 0.065        # m (130 mm wheels)
+    track_width: 0.20          # m, left-to-right wheel centres. estimate: measure it, then calibrate (see README)
+    counts_per_rev: 1320.0     # firmware decodes 4x: 11 PPR x 4 x 30:1
+    max_wheel_rad_s: 20.0      # match the firmware limit (L command)
+    cmd_timeout: 0.5           # s, stale cmd_vel -> wheels stop
+    heading_source: imu        # imu (gyro z, recommended for skid-steer) or wheels
+    imu_axes: "x,y,z"          # base x,y,z from sensor axes, e.g. "y,-x,z". See README to find yours
+    publish_tf: true           # set false once robot_localization publishes odom -> base_footprint
+    odom_frame: odom
+    base_frame: base_footprint   # root of the URDF in amr_bringup
+    imu_frame: imu_link
+    wheel_joints: [fl_wheel_joint, rl_wheel_joint, fr_wheel_joint, rr_wheel_joint]
+    arm_on_start: false        # true = arm once at startup (never after an e-stop or fault)

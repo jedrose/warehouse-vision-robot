@@ -1,0 +1,125 @@
+<?xml version="1.0"?>
+<!-- AMR robot model. Frames follow REP-103/105: x forward (flat end of the deck, where the
+     LiDAR is), y left, z up. TF tree:
+       map -> odom (slam_toolbox) -> base_footprint (amr_base) -> base_link -> wheels, laser, imu_link, drive_board
+     Numbers marked MEASURE are estimates from the chassis specs. Measure them on the robot
+     with a tape measure and update; nothing else needs to change. -->
+<robot name="amr" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ============================================================ dimensions (m) -->
+  <xacro:property name="wheel_radius" value="0.065"/>   <!-- 130 mm wheels -->
+  <xacro:property name="wheel_width"  value="0.055"/>   <!-- MEASURE tyre width -->
+  <xacro:property name="track_width"  value="0.200"/>   <!-- MEASURE left-right wheel centres (keep equal to amr_base track_width) -->
+  <xacro:property name="wheelbase"    value="0.180"/>   <!-- MEASURE front-rear axle centres -->
+
+  <xacro:property name="deck_length"  value="0.237"/>
+  <xacro:property name="deck_width"   value="0.136"/>
+  <xacro:property name="deck_height"  value="0.110"/>   <!-- MEASURE ground to top of the deck -->
+  <xacro:property name="body_depth"   value="0.060"/>   <!-- MEASURE deck top to bottom of the chassis box -->
+
+  <!-- RPLIDAR A1, centre of the spinning head, measured from the robot centre (midpoint of the 4 wheels) -->
+  <xacro:property name="lidar_x"   value="0.075"/>      <!-- MEASURE + = toward the front -->
+  <xacro:property name="lidar_y"   value="0.000"/>
+  <xacro:property name="lidar_z"   value="0.190"/>      <!-- MEASURE ground to the scan plane (deck + riser + ~30 mm) -->
+  <xacro:property name="lidar_yaw" value="0.0"/>        <!-- set to ${pi} if things in front show up behind the robot -->
+
+  <!-- Drive board: 116 x 84 mm at the back (lip end), on 10 mm standoffs. The IMU rides on it. -->
+  <xacro:property name="board_x"     value="-0.074"/>   <!-- centre of the board -->
+  <xacro:property name="standoff"    value="0.010"/>
+  <xacro:property name="imu_x"       value="-0.074"/>   <!-- yaw rate is the same anywhere on the robot; rough is fine -->
+  <xacro:property name="imu_z_above_deck" value="0.030"/>
+
+  <!-- ============================================================ materials -->
+  <material name="chassis_blue"><color rgba="0.10 0.30 0.85 1.0"/></material>
+  <material name="tyre_black"><color rgba="0.08 0.08 0.08 1.0"/></material>
+  <material name="pcb_green"><color rgba="0.05 0.45 0.20 1.0"/></material>
+  <material name="lidar_grey"><color rgba="0.25 0.25 0.28 1.0"/></material>
+
+  <!-- ============================================================ links -->
+  <link name="base_footprint"/>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 ${deck_height - body_depth / 2 - wheel_radius}"/>
+      <geometry><box size="${deck_length} ${deck_width} ${body_depth}"/></geometry>
+      <material name="chassis_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 ${deck_height - body_depth / 2 - wheel_radius}"/>
+      <geometry><box size="${deck_length} ${deck_width} ${body_depth}"/></geometry>
+    </collision>
+  </link>
+
+  <joint name="base_footprint_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 ${wheel_radius}"/>   <!-- base_link sits at axle height -->
+  </joint>
+
+  <!-- wheels: joint names must match amr_base's wheel_joints parameter -->
+  <xacro:macro name="wheel" params="prefix x y">
+    <link name="${prefix}_wheel">
+      <visual>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        <material name="tyre_black"/>
+      </visual>
+      <collision>
+        <origin rpy="${pi / 2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${prefix}_wheel"/>
+      <origin xyz="${x} ${y} 0"/>
+      <axis xyz="0 1 0"/>   <!-- + rotation rolls the robot forward -->
+    </joint>
+  </xacro:macro>
+
+  <xacro:wheel prefix="fl" x="${wheelbase / 2}"  y="${track_width / 2}"/>
+  <xacro:wheel prefix="rl" x="${-wheelbase / 2}" y="${track_width / 2}"/>
+  <xacro:wheel prefix="fr" x="${wheelbase / 2}"  y="${-track_width / 2}"/>
+  <xacro:wheel prefix="rr" x="${-wheelbase / 2}" y="${-track_width / 2}"/>
+
+  <!-- LiDAR: the frame name "laser" matches rplidar_ros's frame_id -->
+  <link name="laser">
+    <visual>
+      <origin xyz="0 0 -0.015"/>
+      <geometry><cylinder radius="0.035" length="0.045"/></geometry>
+      <material name="lidar_grey"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 -0.015"/>
+      <geometry><cylinder radius="0.035" length="0.045"/></geometry>
+    </collision>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser"/>
+    <origin xyz="${lidar_x} ${lidar_y} ${lidar_z - wheel_radius}" rpy="0 0 ${lidar_yaw}"/>
+  </joint>
+
+  <!-- Drive board (visual only) -->
+  <link name="drive_board">
+    <visual>
+      <geometry><box size="0.084 0.116 0.0016"/></geometry>
+      <material name="pcb_green"/>
+    </visual>
+  </link>
+  <joint name="drive_board_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="drive_board"/>
+    <origin xyz="${board_x} 0 ${deck_height + standoff - wheel_radius}"/>
+  </joint>
+
+  <!-- IMU: identity rotation, because amr_base already remaps the GY-521 axes into the
+       robot's axes (imu_axes parameter) before publishing imu/data_raw in this frame. -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="${imu_x} 0 ${deck_height + imu_z_above_deck - wheel_radius}"/>
+  </joint>
+
+</robot>

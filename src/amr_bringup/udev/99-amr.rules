@@ -1,0 +1,11 @@
+# Stable device names for the AMR, so the Pico and the LiDAR never swap ports.
+#   sudo cp 99-amr.rules /etc/udev/rules.d/
+#   sudo udevadm control --reload-rules && sudo udevadm trigger
+# Then unplug/replug both and check:  ls -l /dev/amr_pico /dev/rplidar
+# Launch with:  ros2 launch amr_bringup slam.launch.py pico_port:=/dev/amr_pico lidar_port:=/dev/rplidar
+
+# Raspberry Pi Pico 2 running the Arduino-Pico firmware (Raspberry Pi USB vendor ID)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2e8a", SYMLINK+="amr_pico", MODE="0666"
+
+# RPLIDAR A1 (Silicon Labs CP210x USB-serial)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", SYMLINK+="rplidar", MODE="0666"

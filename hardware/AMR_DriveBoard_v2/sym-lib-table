@@ -1,0 +1,3 @@
+(sym_lib_table
+  (lib (name "AMR")(type "KiCad")(uri "${KIPRJMOD}/AMR.kicad_sym")(options "")(descr "AMR drive board custom symbols"))
+)

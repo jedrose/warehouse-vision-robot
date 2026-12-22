@@ -1,0 +1,10 @@
+Ref,Part,Qty per board,Notes
+A1,Raspberry Pi Pico 2 + 2x 1x20 female headers 2.54 mm,1,socketed; solder the two 1x20 headers
+J1,"AMASS XT60-M (male, vertical into board)",1,"flat end = +, end with angled corners = GND; matches a standard XT60 battery lead"
+F1,ATO/ATC blade fuse holder (Littelfuse 2-pin PCB) + 15 A blade fuse,1,
+J2,"Phoenix MKDS 1,5/2-5.08 2-pos screw terminal (or clone)",1,e-stop NC contacts; wires enter from rear edge
+J3-J6,JST B6B-XH-A (6-pin XH vertical header),4,motor cables plug straight in
+J7,"GCT USB4125-GF-A-0190 (USB-C 6P power-only, SMD + 4 shell legs)",1,"not stocked at JLC; DigiKey; ~1 mm pitch, use flux"
+J9,1x8 female header 2.54 mm,1,"GY-521 IMU plugs in, pin 1 = VCC"
+J11,1x3 male header 2.54 mm,1,"UART to Pi: 1 TX, 2 RX, 3 GND"
+J12,1x2 male header 2.54 mm,1,"optional alternate 5 V out (+5V, GND)"

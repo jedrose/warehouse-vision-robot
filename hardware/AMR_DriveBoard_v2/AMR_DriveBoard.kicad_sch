@@ -1,0 +1,220 @@
+(kicad_sch
+  (version 20230121)
+  (generator eeschema)
+  (uuid "76aab551-51c3-5751-81cd-6eb3701a983a")
+  (paper "A3")
+  (title_block
+    (title "AMR Drive Board")
+    (date "2026-11-28")
+    (rev "A")
+    (company "Jed Roseman, Warehouse Vision Robot")
+  )
+  (lib_symbols)
+  (sheet
+    (at 25.4 76.2)
+    (size 50.8 30.48)
+    (fields_autoplaced)
+    (stroke
+      (width 0.1524)
+      (type solid)
+    )
+    (fill
+      (color 0 0 0 0.0000)
+    )
+    (uuid "57990d95-7075-5285-8d6a-29fccba11064")
+    (property "Sheetname" "Power_In"
+      (at 25.4 75.4884 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "power_in.kicad_sch"
+      (at 25.4 107.264 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "AMR_DriveBoard"
+        (path "/76aab551-51c3-5751-81cd-6eb3701a983a"
+          (page "2")
+        )
+      )
+    )
+  )
+  (text "Battery input, fuse, TVS, e-stop, motor rail, sense dividers"
+    (at 25.4 112.68 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid "f21bd0e4-8ec7-5808-9546-530aded5a3d6")
+  )
+  (sheet
+    (at 88.9 76.2)
+    (size 50.8 30.48)
+    (fields_autoplaced)
+    (stroke
+      (width 0.1524)
+      (type solid)
+    )
+    (fill
+      (color 0 0 0 0.0000)
+    )
+    (uuid "847d4bec-87ad-5281-9479-43c3f44c9b80")
+    (property "Sheetname" "Buck_5V"
+      (at 88.9 75.4884 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "buck_5v.kicad_sch"
+      (at 88.9 107.264 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "AMR_DriveBoard"
+        (path "/76aab551-51c3-5751-81cd-6eb3701a983a"
+          (page "3")
+        )
+      )
+    )
+  )
+  (text "LM61460 5.1 V / 6 A buck, USB-C power out to Pi 5"
+    (at 88.9 112.68 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid "2897e0c9-ea63-5665-836c-07878c72672f")
+  )
+  (sheet
+    (at 152.4 76.2)
+    (size 50.8 30.48)
+    (fields_autoplaced)
+    (stroke
+      (width 0.1524)
+      (type solid)
+    )
+    (fill
+      (color 0 0 0 0.0000)
+    )
+    (uuid "2277fba4-ebac-5fc7-885e-721a5e896f2a")
+    (property "Sheetname" "MCU_IO"
+      (at 152.4 75.4884 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "mcu_io.kicad_sch"
+      (at 152.4 107.264 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "AMR_DriveBoard"
+        (path "/76aab551-51c3-5751-81cd-6eb3701a983a"
+          (page "4")
+        )
+      )
+    )
+  )
+  (text "Pico 2, ADS1115, IMU, Qwiic, UART, pull resistors"
+    (at 152.4 112.68 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid "d2a37559-9470-5311-9ae4-e48242407be7")
+  )
+  (sheet
+    (at 215.9 76.2)
+    (size 50.8 30.48)
+    (fields_autoplaced)
+    (stroke
+      (width 0.1524)
+      (type solid)
+    )
+    (fill
+      (color 0 0 0 0.0000)
+    )
+    (uuid "577591f9-327e-5988-bc2d-1058e48fe029")
+    (property "Sheetname" "Motors"
+      (at 215.9 75.4884 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left bottom)
+      )
+    )
+    (property "Sheetfile" "motors.kicad_sch"
+      (at 215.9 107.264 0)
+      (effects
+        (font
+          (size 1.27 1.27)
+        )
+        (justify left top)
+      )
+    )
+    (instances
+      (project "AMR_DriveBoard"
+        (path "/76aab551-51c3-5751-81cd-6eb3701a983a"
+          (page "5")
+        )
+      )
+    )
+  )
+  (text "4x DRV8874 channels (FL, RL, FR, RR) with XH motor/encoder plugs"
+    (at 215.9 112.68 0)
+    (effects
+      (font
+        (size 1.27 1.27)
+      )
+      (justify left top)
+    )
+    (uuid "526e3586-e53d-5bb9-9956-77704a0e509b")
+  )
+  (text "AMR Drive Board Rev A (wired layout, 2026-11-28).\nRails use power symbols (VBAT, VMOT, +5V, +3V3, GND). Signals that cross sheets use global labels.\nPower flows left to right on each sheet. Before ordering: verify the motor harness pin order\n(XH pin 1 = motor +), and add the LM61460 VQFN-HR-14 and Pico 2 socket footprints."
+    (at 25.4 38.1 0)
+    (effects
+      (font
+        (size 1.6 1.6)
+      )
+      (justify left top)
+    )
+    (uuid "c6118545-d4fd-5ddc-8362-3518991a7236")
+  )
+  (sheet_instances
+    (path "/"
+      (page "1")
+    )
+  )
+)
