@@ -30,6 +30,26 @@ ls -l /dev/amr_pico /dev/rplidar          # after replugging both
 
 Then add `pico_port:=/dev/amr_pico lidar_port:=/dev/rplidar` to the launch commands below.
 
+## Start it automatically on boot
+
+Once the robot is on the chassis you don't want a terminal tied up running the launch. This makes `bringup.launch.py` (with the stable port names above) start every time the Pi boots:
+
+```
+bash ~/amr_ws/src/amr_bringup/systemd/install_autostart.sh
+```
+
+It never arms the motors by itself, so you still SSH in and call the arm service. Day to day:
+
+| What | Command |
+|---|---|
+| Watch its output (what used to be the launch window) | `journalctl -u amr-bringup -f` |
+| Stop it (needed before `amr_bench.py` or `slam.launch.py`, which want the same ports) | `sudo systemctl stop amr-bringup` |
+| Start it again | `sudo systemctl start amr-bringup` |
+| After a `git pull` or `colcon build` | `sudo systemctl restart amr-bringup` |
+| Turn auto-start off for good | `bash ~/amr_ws/src/amr_bringup/systemd/install_autostart.sh --remove` |
+
+It waits up to 30 s for `/dev/amr_pico` and `/dev/rplidar`, picks up any `export ROS_...` lines from `~/.bashrc` (such as `ROS_DOMAIN_ID`) so your terminals can see its topics, and restarts itself 5 s after a crash.
+
 ## Watch it from the laptop (Foxglove)
 
 1. Install the [Foxglove](https://foxglove.dev/download) desktop app on the laptop and sign in.
