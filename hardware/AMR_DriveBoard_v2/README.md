@@ -45,6 +45,21 @@ The XR520Y motor cables end in **JST PH (2.0 mm) 6-pin** plugs, but J3-J6 are **
 
 For Rev A, cut the plugs off and solder the six wires straight into J3-J6, or use PH-to-XH 6-pin adapter cables wired straight through. Pin order on the board (pin 1 is the square pad): 1 motor +, 2 encoder VCC (3.3 V), 3 encoder B, 4 encoder A, 5 GND, 6 motor -. Swapping VCC and GND, or putting a motor wire on an encoder pin, can damage the encoder or the Pico. Rev B should use JST PH 2.0 mm footprints.
 
+The cable colors just alternate red and black, so they don't tell you which wire is which. To check a cable before cutting it (motor end plugged into the motor, nothing else connected):
+
+- The two outer wires are the motor. They read a few to about 100 ohms to each other, jumping around as the brushes move.
+- The encoder has 10 k pull-ups from VCC to both signal wires. The second wire in from one end reads about 10.0 k to each of the two middle wires: that one is VCC. The second wire in from the other end reads about 13 k: that one is GND.
+- On this build the front-left cable counted black, red, black, red, black, red from the square pad (motor +, VCC, B, A, GND, motor -). Check each cable anyway.
+
+After soldering, with the Pico out and only that motor connected: TP6 to pin 3 should read about 10 k, TP3 to pin 3 about 13 k (probe direction matters for that one), and TP3 to pin 5 should beep. Use enough solder that it shows on both sides of the board, and tape or glue the cable down near the connector: the thin wires snap at the joint if the cable can pull on them.
+
+Two faults seen during bring-up and what they looked like:
+
+- A solder bridge between neighboring pins: that driver reports `FAULT` the moment it is enabled and the wheel never moves.
+- A bad joint on an encoder signal pin: the wheel spins both ways on command, but the count only goes one way, so closed-loop control runs that wheel to full speed. Reflow pins 3 and 4, then run `amr_bench.py dircheck` again.
+
+Leave a little slack in each motor cable when mounting the board, and run `dircheck` after any rewiring.
+
 ## Known issue: hard-to-solder power pads
 
 The XT60, fuse holder and e-stop terminal sit on large copper areas with no thermal relief. A small fixed-temperature iron can't heat them. A 65 W iron (a Pinecil on a USB-C PD charger worked) at 420-450 °C, flux and a minute of hair-dryer preheat did. Rev B should add thermal reliefs on those pads.
