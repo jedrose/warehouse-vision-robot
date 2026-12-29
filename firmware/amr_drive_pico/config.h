@@ -3,7 +3,7 @@
 // at runtime over serial (K, L, I, E commands) and saved to flash with W.
 #pragma once
 
-#define FW_VERSION "0.2.0"
+#define FW_VERSION "0.3.0"
 
 // ---------------------------------------------------------------- wheels
 // Wheel order everywhere (arrays, telemetry, P command): FL, RL, FR, RR.
@@ -36,7 +36,16 @@ static const uint8_t PIN_ENC_B[NUM_WHEELS] = {13, 15, 17, 19};
 #define VMOT_MIN_V      6.0f    // below this the motor rail counts as off
 #define VMOT_TRIP_FRAC  0.85f   // VMOT < 85% of VBAT  -> e-stop open
 #define VMOT_ARM_FRAC   0.92f   // VMOT must be > 92% of VBAT to arm
-#define VBAT_LOW_V      10.0f   // 3S at 3.33 V/cell: LOW_BATT flag
+#define VBAT_LOW_V      10.0f   // 3S at 3.33 V/cell: LOW_BATT flag (warning only)
+
+// Low-battery cutoff, so the motors can't drain the cells too far (there is no BMS yet).
+// Uses VBAT smoothed over ~2 s, so a short sag when the motors start doesn't count.
+// Note: this only stops the motors. The buck (and a Pi powered from the board) keeps
+// drawing from the battery, so unplug it when you're done.
+#define VBAT_CUTOFF_V    9.6f    // 3.2 V/cell: below this for BATT_CUTOFF_MS -> disarm
+#define VBAT_ARM_MIN_V   9.9f    // 3.3 V/cell: A is refused below this (ERR LOW_BATT)
+#define BATT_CUTOFF_MS   5000
+#define VBAT_FILTER_S    2.0f    // smoothing time constant
 #define VMOT_NOMINAL_V  12.0f   // feedforward is scaled by VMOT_NOMINAL_V / VMOT
 
 // ---------------------------------------------------------------- current sense

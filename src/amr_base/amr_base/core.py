@@ -293,6 +293,12 @@ class BaseCore:
                 self.last_counts = None  # firmware restarted: counts went back to 0
                 self.status["state"] = "DISARMED"
             self.log("warn", f"drive board booted ({what})")
+        elif what.startswith("BATT_CUTOFF"):
+            with self.lock:
+                self.status["state"] = "DISARMED"
+                self.cmd = (0.0, 0.0)
+            self.log("error", "BATTERY LOW: motors cut off (under 9.6 V). Charge the battery. "
+                              "The board and Pi still draw from it, so unplug it if you're done.")
         elif what.startswith("STALL"):
             wheel = what.split()[1] if len(what.split()) > 1 else "?"
             with self.lock:

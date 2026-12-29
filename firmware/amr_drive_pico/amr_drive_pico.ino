@@ -65,6 +65,8 @@ static bool vmot_back_reported = true;
 
 // sensing
 static float vbat = 0, vmot = 0;
+static float vbat_filt = 0;          // VBAT smoothed over VBAT_FILTER_S
+static uint16_t low_batt_ms = 0;      // how long vbat_filt has been under the cutoff
 static float amps[NUM_WHEELS];
 static uint8_t ads_ch = 0;
 static bool ads_started = false;
@@ -191,9 +193,10 @@ static float read_volts(int pin) {
 static void update_power() {
   vbat = read_volts(PIN_VBAT);
   vmot = read_volts(PIN_VMOT);
+  vbat_filt = filter_vbat(vbat_filt, vbat, 1.0f / CONTROL_HZ, VBAT_FILTER_S);
   if (vmot_tripped(vbat, vmot, VMOT_MIN_V, VMOT_TRIP_FRAC)) flags |= F_NO_VMOT;
   else flags &= ~F_NO_VMOT;
-  if (vbat > VMOT_MIN_V && vbat < VBAT_LOW_V) flags |= F_LOW_BATT;
+  if (vbat_filt > VMOT_MIN_V && vbat_filt < VBAT_LOW_V) flags |= F_LOW_BATT;
   else flags &= ~F_LOW_BATT;
 }
 
@@ -391,11 +394,13 @@ static void handle_command(const char *line) {
       if (state == ST_ARMED) { send_line("OK A"); return; }
       update_power();
       if (!vmot_ok_to_arm(vbat, vmot, VMOT_MIN_V, VMOT_ARM_FRAC)) { send_line("ERR NO_VMOT"); return; }
+      if (vbat_filt < VBAT_ARM_MIN_V) { send_line("ERR LOW_BATT"); return; }
       drivers_wake();
       if (digitalRead(PIN_NFAULT) == LOW) { drivers_sleep(); send_line("ERR FAULT"); return; }
       state = ST_ARMED;
       estop_debounce = 0;
       nfault_low_ms = 0;
+      low_batt_ms = 0;
       reset_stall_guard();
       flags &= ~F_CMD_TIMEOUT;
       last_motion_cmd_ms = millis();
@@ -529,6 +534,15 @@ static void control_tick() {
 
     nfault_low_ms = (nfault && !tripped) ? nfault_low_ms + 1000 / CONTROL_HZ : 0;
     if (nfault_low_ms >= NFAULT_TRIP_MS) { enter_stop_state(ST_FAULT, "EVT FAULT"); return; }
+
+    // low-battery cutoff (vbat_filt > VMOT_MIN_V: a battery is actually connected)
+    bool low = vbat_filt > VMOT_MIN_V && vbat_filt < VBAT_CUTOFF_V;
+    low_batt_ms = low ? low_batt_ms + 1000 / CONTROL_HZ : 0;
+    if (low_batt_ms >= BATT_CUTOFF_MS) {
+      low_batt_ms = 0;
+      enter_stop_state(ST_DISARMED, "EVT BATT_CUTOFF");
+      return;
+    }
 
     if (millis() - last_motion_cmd_ms > CMD_TIMEOUT_MS && motion_active()) {
       all_outputs_zero();

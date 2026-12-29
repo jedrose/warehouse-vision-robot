@@ -433,6 +433,43 @@ int main() {
   drive(5, 5, 1.0);
   CHECK(all_near(5, 0.3), "drives again after re-arm");
 
+  printf("\n[battery cutoff]\n");
+  t0 = tnow();
+  {
+    char cmd[] = "V 3 3";
+    double next = tnow();
+    run(6.0, [&](double t) {
+      if (t >= next) { send(cmd); next = t + 0.1; }
+      vbat_true = (t - t0 > 1.0 && t - t0 < 1.5) ? 9.0 : 12.3;   // 0.5 s sag when the motors start
+    });
+  }
+  CHECK(!saw("EVT BATT_CUTOFF", t0) && all_near(3, 0.3), "a short sag to 9.0 V does not cut off");
+  vbat_true = 9.4;                  // battery really is flat
+  t0 = tnow();
+  drive(3, 3, 13.0);
+  double t_bc = first_time("EVT BATT_CUTOFF", t0);
+  printf("    9.4 V battery: EVT BATT_CUTOFF after %.1f s\n", t_bc - t0);
+  CHECK(t_bc > 0, "flat battery cuts the motors off");
+  CHECK(last_line("STS").find("DISARMED") != std::string::npos && sim::level[PIN_NSLEEP] == 0,
+        "DISARMED, drivers asleep");
+  CHECK(last_line("STS").find("0x") != std::string::npos &&
+        (strtol(last_line("STS").substr(last_line("STS").find("0x")).c_str(), nullptr, 16) & 0x2),
+        "LOW_BATT flag set");
+  run(1.0);
+  CHECK(all_near(0, 0.05), "wheels stopped");
+  t0 = tnow();
+  send("A");
+  run(0.05);
+  CHECK(saw("ERR LOW_BATT", t0), "won't arm on a flat battery");
+  vbat_true = 12.3;                 // swapped in a charged battery
+  run(0.2);
+  t0 = tnow();
+  send("A");
+  run(0.05);
+  CHECK(saw("OK A", t0), "arms right away on a charged battery");
+  drive(3, 3, 1.0);
+  CHECK(all_near(3, 0.3), "drives again");
+
   printf("\n[open loop + config]\n");
   send("S");
   run(1.0);

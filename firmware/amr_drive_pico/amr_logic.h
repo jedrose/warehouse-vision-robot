@@ -73,6 +73,14 @@ static inline bool stall_tick(float ramped, float meas, float duty, float min_ta
   return speed_along(ramped, meas) < frac * fabsf(ramped);
 }
 
+// ---------------------------------------------------------------- battery
+// First-order smoothing of VBAT. A jump up of more than 1 V means a battery was just
+// plugged in, so the filter snaps to it instead of creeping up (which would refuse to arm).
+static inline float filter_vbat(float filt, float raw, float dt, float tau) {
+  if (raw > filt + 1.0f) return raw;
+  return filt + (raw - filt) * (dt / (tau + dt));
+}
+
 // ---------------------------------------------------------------- motor rail / e-stop
 // VBAT is measured upstream of the e-stop, VMOT downstream of it.
 static inline bool vmot_tripped(float vbat, float vmot, float vmin, float trip_frac) {

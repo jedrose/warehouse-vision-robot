@@ -131,7 +131,12 @@ class BaseNode(Node):
     def _srv_arm(self, req, res):
         ok, reply = self.core.arm()
         res.success = ok
-        res.message = reply if ok else f"{reply} (e-stop released? battery on?)"
+        if ok:
+            res.message = reply
+        elif "LOW_BATT" in reply:
+            res.message = f"{reply} (battery under 9.9 V, charge it)"
+        else:
+            res.message = f"{reply} (e-stop released? battery on?)"
         return res
 
     def _srv_disarm(self, req, res):

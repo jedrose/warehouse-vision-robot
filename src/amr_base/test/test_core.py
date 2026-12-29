@@ -106,6 +106,17 @@ def test_stall_event():
     assert logs[-1][0] == "error" and "RL" in logs[-1][1]
 
 
+def test_battery_cutoff_event():
+    core = BaseCore()
+    logs = []
+    core.log = lambda level, msg: logs.append((level, msg))
+    core.handle_line("STS 100 ARMED 9.50 9.49 0.10 0.10 0.10 0.10 0x0032 0")
+    core.set_cmd_vel(0.3, 0.0)
+    core.handle_line("EVT BATT_CUTOFF")
+    assert core.status["state"] == "DISARMED" and core.cmd == (0.0, 0.0)
+    assert logs[-1][0] == "error" and "BATTERY" in logs[-1][1]
+
+
 def test_tick_only_sends_when_armed():
     core = BaseCore()
     sent = []
