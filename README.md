@@ -13,7 +13,7 @@ The robot hasn't driven on the floor yet, but all four wheels now run under clos
 | Part | State |
 |---|---|
 | LiDAR | Working on the Pi, publishing `/scan` at about 7 Hz |
-| Drive board | Rev A built and powered up. The 5 V supply (5.22 V with no load), the e-stop and the Pico's 3.3 V all check out. All four motors are wired in and working |
+| Drive board | Rev A built and powered up. The 5 V supply (5.22 V with no load), the e-stop and the Pico's 3.3 V all check out. All four motors are wired in and working. It powers the Pi 5 over USB-C from the battery (5.0 V at the Pi, no throttling) |
 | Firmware | Running on the board. With the wheels off the ground, all four hold a 3 rad/s target (within about 0.3 rad/s), encoders count both ways, and the e-stop test passes (motors stop and stay latched until re-armed). Direction flags are set with `amr_bench.py dircheck` and saved in the Pico's flash. The MPU6050 IMU is detected and its gyro reads near zero at rest |
 | ROS 2 driver, robot model, mapping | Written, not yet run on the robot |
 | Autonomous navigation (Nav2) | Not started |
