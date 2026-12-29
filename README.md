@@ -8,13 +8,13 @@ It runs ROS 2 Jazzy on a Raspberry Pi 5. A custom drive board with a Raspberry P
 
 ## Status
 
-The robot has not driven yet.
+The robot has not driven yet. Last updated December 28, 2026.
 
 | Part | State |
 |---|---|
 | LiDAR | Working on the Pi, publishing `/scan` at about 7 Hz |
-| Drive board | Rev A designed and ordered (December 2026) |
-| Firmware | Passes its PC simulation, not yet run on the board |
+| Drive board | Rev A built and powered up. The 5 V supply (5.22 V with no load), the e-stop and the Pico's 3.3 V all check out. Motors not connected yet |
+| Firmware | Flashed and running on the board. It arms, disarms and latches on the e-stop as designed. Motor and encoder tests are next |
 | ROS 2 driver, robot model, mapping | Written, not yet run on the robot |
 | Autonomous navigation (Nav2) | Not started |
 | Barcode scanning | Not started |

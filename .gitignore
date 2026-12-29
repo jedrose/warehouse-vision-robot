@@ -8,7 +8,8 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Firmware simulator binaries
+# Firmware build output and simulator binaries
+/firmware/build/
 /firmware/test/sim
 /firmware/test/sim_pty
 

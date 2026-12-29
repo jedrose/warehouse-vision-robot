@@ -39,6 +39,16 @@ The L1 pads are too close together for the Coilcraft XAL7030-472 shown in the sc
 
 Rev A uses a smaller inductor that fits the pads as drawn: **cjiang FEXL0430A-4R7M (LCSC C5378486)**. The BOM already lists it. Rev B should fix the footprint and go back to the XAL7030.
 
+## Known issue: motor connectors
+
+The XR520Y motor cables end in **JST PH (2.0 mm) 6-pin** plugs, but J3-J6 are **JST XH (2.5 mm)** footprints. The plugs don't fit the XH headers, and PH headers don't fit the holes.
+
+For Rev A, cut the plugs off and solder the six wires straight into J3-J6, or use PH-to-XH 6-pin adapter cables wired straight through. Pin order on the board (pin 1 is the square pad): 1 motor +, 2 encoder VCC (3.3 V), 3 encoder B, 4 encoder A, 5 GND, 6 motor -. Swapping VCC and GND, or putting a motor wire on an encoder pin, can damage the encoder or the Pico. Rev B should use JST PH 2.0 mm footprints.
+
+## Known issue: hard-to-solder power pads
+
+The XT60, fuse holder and e-stop terminal sit on large copper areas with no thermal relief. A small fixed-temperature iron can't heat them. A 65 W iron (a Pinecil on a USB-C PD charger worked) at 420-450 °C, flux and a minute of hair-dryer preheat did. Rev B should add thermal reliefs on those pads.
+
 ## Ordering from JLCPCB
 
 1. **PCB:** upload `fab/AMR_DriveBoard_v2_gerbers.zip`. Choose 4 layers, 1.6 mm, 1 oz outer copper, tented vias.
