@@ -293,6 +293,14 @@ class BaseCore:
                 self.last_counts = None  # firmware restarted: counts went back to 0
                 self.status["state"] = "DISARMED"
             self.log("warn", f"drive board booted ({what})")
+        elif what.startswith("STALL"):
+            wheel = what.split()[1] if len(what.split()) > 1 else "?"
+            with self.lock:
+                self.status["state"] = "FAULT"
+                self.cmd = (0.0, 0.0)
+            self.log("error", f"STALL on {wheel}: it was pushing hard but its encoder read ~0 or "
+                              f"the wrong way, so all motors stopped. Check the {wheel} encoder "
+                              f"wires and that the wheel isn't jammed, then call the arm service.")
         elif what.split()[0] in msgs:
             level, msg = msgs[what.split()[0]]
             if what.startswith(("ESTOP", "FAULT")):

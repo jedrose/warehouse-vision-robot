@@ -95,6 +95,17 @@ def test_status_and_estop_event():
     assert core.status["state"] == "ESTOP" and core.cmd == (0.0, 0.0)
 
 
+def test_stall_event():
+    core = BaseCore()
+    logs = []
+    core.log = lambda level, msg: logs.append((level, msg))
+    core.handle_line("STS 100 ARMED 12.30 12.29 0.10 0.10 0.10 0.10 0x0030 0")
+    core.set_cmd_vel(0.3, 0.0)
+    core.handle_line("EVT STALL RL")
+    assert core.status["state"] == "FAULT" and core.cmd == (0.0, 0.0)
+    assert logs[-1][0] == "error" and "RL" in logs[-1][1]
+
+
 def test_tick_only_sends_when_armed():
     core = BaseCore()
     sent = []

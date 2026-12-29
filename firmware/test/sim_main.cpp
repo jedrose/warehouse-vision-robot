@@ -36,6 +36,10 @@ static int PHYS_MOTOR_DIR[4] = {+1, +1, -1, -1};
 static const int PHYS_ENC_DIR[4] = {+1, +1, -1, -1};
 static const int SEQ[4] = {0b00, 0b10, 0b11, 0b01};   // A leads B for +1
 
+// Faults to inject: a dead encoder B channel (cracked wire), or a jammed wheel.
+static bool enc_b_dead[4] = {false, false, false, false};
+static bool jammed[4] = {false, false, false, false};
+
 static double vbat_true = 12.3;
 static bool estop_closed = true;
 static bool battery_connected = true;
@@ -80,6 +84,7 @@ static void physics_step(double dt) {
     } else {
       w.i = 0;   // asleep or UVLO: outputs Hi-Z, motor coasts
     }
+    if (jammed[k]) { w.w = 0; continue; }
     double fric = B * w.w;
     double net = torque_drive - fric;
     if (fabs(w.w) < 1e-3 && fabs(net) <= TC) { w.w = 0; }
@@ -99,8 +104,9 @@ static void physics_step(double dt) {
       w.enc_pos += step;
       int nw = SEQ[w.seq];
       sim::level[PIN_ENC_A[k]] = (nw >> 1) & 1;
-      sim::level[PIN_ENC_B[k]] = nw & 1;
+      sim::level[PIN_ENC_B[k]] = enc_b_dead[k] ? 0 : (nw & 1);
       int changed_pin = ((old ^ nw) & 2) ? PIN_ENC_A[k] : PIN_ENC_B[k];
+      if (enc_b_dead[k] && changed_pin == PIN_ENC_B[k]) continue;   // dead wire: no edge
       if (sim::isr[changed_pin]) sim::isr[changed_pin]();
     }
     sim::ads_volts[k] = (float)(fabs(w.i) * (sim::pwm[PIN_EN[k]] / 1000.0) * IPROPI_V_PER_A);
@@ -213,6 +219,11 @@ static void logic_tests() {
   CHECK(config_valid(k), "config CRC valid");
   k.g.kp = 9;
   CHECK(!config_valid(k), "config CRC catches a change");
+  CHECK(!stall_tick(3, 3, 150, 0.3f, 0.25f, 200), "stall guard: normal driving is fine");
+  CHECK(stall_tick(3, 0, 600, 0.3f, 0.25f, 200), "stall guard: pushing hard, reading 0");
+  CHECK(stall_tick(-3, 2, -600, 0.3f, 0.25f, 200), "stall guard: reading the wrong way counts");
+  CHECK(!stall_tick(0.2f, 0, 600, 0.3f, 0.25f, 200), "stall guard: ignores tiny targets");
+  CHECK(!stall_tick(3, 0, 100, 0.3f, 0.25f, 200), "stall guard: ignores low duty");
 }
 
 // ------------------------------------------------------------------ scenario
@@ -354,6 +365,71 @@ int main() {
   send("A");
   run(0.05);
   CHECK(saw("OK A", t0), "re-arm with A");
+  drive(5, 5, 1.0);
+  CHECK(all_near(5, 0.3), "drives again after re-arm");
+
+  printf("\n[stall guard]\n");
+  CHECK(!saw("EVT STALL"), "no false STALL in all the normal driving above");
+  drive(20, 20, 1.5);
+  t0 = tnow();
+  drive(-20, -20, 3.0);
+  print_wheels("rev 20");
+  CHECK(!saw("EVT STALL", t0) && all_near(-20, 1.0), "full-speed reversal does not trip it");
+  drive(0, 0, 1.0);
+
+  enc_b_dead[1] = true;            // RL encoder B wire cracked
+  t0 = tnow();
+  drive(3, 3, 3.0);
+  double t_st = first_time("EVT STALL RL", t0);
+  printf("    dead RL encoder: EVT STALL RL after %.0f ms\n", (t_st - t0) * 1000);
+  CHECK(t_st > 0 && t_st - t0 < 1.5, "dead encoder caught in under 1.5 s");
+  CHECK(last_line("STS").find("FAULT") != std::string::npos && sim::level[PIN_NSLEEP] == 0,
+        "FAULT, drivers asleep");
+  run(2.0);
+  CHECK(all_near(0, 0.05), "all wheels stopped");
+  enc_b_dead[1] = false;
+  run(0.2);
+  send("A");
+  run(0.05);
+  drive(3, 3, 1.5);
+  CHECK(all_near(3, 0.3) && last_line("STS").find("ARMED") != std::string::npos, "fixed + re-armed: drives again");
+
+  enc_b_dead[0] = true;            // slow command with a dead encoder still gets caught
+  t0 = tnow();
+  drive(0.5, 0.5, 6.0);
+  t_st = first_time("EVT STALL FL", t0);
+  printf("    dead FL encoder at 0.5 rad/s: caught after %.0f ms\n", (t_st - t0) * 1000);
+  CHECK(t_st > 0 && t_st - t0 < 5.0, "dead encoder at a slow command caught in under 5 s");
+  enc_b_dead[0] = false;
+
+  send("D");
+  run(0.1);
+  send("E 0 1 1 1");               // RL enc_inv wrong -> the old runaway
+  run(0.05);
+  send("A");
+  run(0.05);
+  t0 = tnow();
+  drive(3, 3, 2.0);
+  t_st = first_time("EVT STALL RL", t0);
+  printf("    wrong RL enc_inv: caught after %.0f ms\n", (t_st - t0) * 1000);
+  CHECK(t_st > 0 && t_st - t0 < 0.6, "runaway (wrong enc_inv) caught in under 600 ms");
+  send("D");
+  run(0.1);
+  send("E 0 0 1 1");
+  run(0.05);
+
+  send("A");
+  run(0.05);
+  jammed[3] = true;                // RR wheel jammed against something
+  t0 = tnow();
+  drive(3, 3, 3.0);
+  t_st = first_time("EVT STALL RR", t0);
+  printf("    jammed RR: caught after %.0f ms\n", (t_st - t0) * 1000);
+  CHECK(t_st > 0 && t_st - t0 < 1.5, "jammed wheel caught");
+  jammed[3] = false;
+  run(0.2);
+  send("A");
+  run(0.05);
   drive(5, 5, 1.0);
   CHECK(all_near(5, 0.3), "drives again after re-arm");
 

@@ -60,6 +60,19 @@ static inline float wheel_step(WheelCtl &w, float meas, float dt, const Gains &g
   return clampf(out, -range, range);
 }
 
+// ---------------------------------------------------------------- stall / dead-encoder guard
+// Speed in the commanded direction. Negative = the wheel reads as going the wrong way.
+static inline float speed_along(float ramped, float meas) { return ramped > 0 ? meas : -meas; }
+
+// True when this control tick looks like "pushing but not moving": the wheel is told to go
+// at least min_target, the motor gets at least min_duty, and the encoder reads under
+// frac x target in that direction.
+static inline bool stall_tick(float ramped, float meas, float duty, float min_target,
+                              float frac, float min_duty) {
+  if (fabsf(ramped) < min_target || fabsf(duty) < min_duty) return false;
+  return speed_along(ramped, meas) < frac * fabsf(ramped);
+}
+
 // ---------------------------------------------------------------- motor rail / e-stop
 // VBAT is measured upstream of the e-stop, VMOT downstream of it.
 static inline bool vmot_tripped(float vbat, float vmot, float vmin, float trip_frac) {

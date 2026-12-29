@@ -58,6 +58,9 @@ static float vel[NUM_WHEELS];
 static uint32_t last_motion_cmd_ms = 0;
 static uint8_t estop_debounce = 0;
 static uint16_t nfault_low_ms = 0;
+static uint16_t stall_ms[NUM_WHEELS];     // how long each wheel has looked stalled
+static uint16_t reverse_ms[NUM_WHEELS];   // how long each wheel has read the wrong way
+static const char *WHEEL_NAME[NUM_WHEELS] = {"FL", "RL", "FR", "RR"};
 static bool vmot_back_reported = true;
 
 // sensing
@@ -348,11 +351,16 @@ static void send_status() {
         (unsigned long)total_enc_err());
 }
 
+static void reset_stall_guard() {
+  for (int i = 0; i < NUM_WHEELS; i++) { stall_ms[i] = 0; reverse_ms[i] = 0; }
+}
+
 static void enter_stop_state(State s, const char *evt) {
   drivers_sleep();
   state = s;
   estop_debounce = 0;
   nfault_low_ms = 0;
+  reset_stall_guard();
   vmot_back_reported = false;
   send_line(evt);
   send_status();
@@ -388,6 +396,7 @@ static void handle_command(const char *line) {
       state = ST_ARMED;
       estop_debounce = 0;
       nfault_low_ms = 0;
+      reset_stall_guard();
       flags &= ~F_CMD_TIMEOUT;
       last_motion_cmd_ms = millis();
       reset_velocity_history();
@@ -527,10 +536,24 @@ static void control_tick() {
       send_line("EVT TIMEOUT");
     }
 
+    const uint16_t tick_ms = 1000 / CONTROL_HZ;
     for (int i = 0; i < NUM_WHEELS; i++) {
-      float d = (flags & F_OPEN_LOOP)
+      bool open_loop = (flags & F_OPEN_LOOP) != 0;
+      float d = open_loop
                     ? open_duty[i]
                     : wheel_step(ctl[i], vel[i], dt, cfg.g, vmot, PWM_RANGE, I_TERM_MAX, VMOT_NOMINAL_V);
+      // Stall / dead-encoder guard (closed loop only; P mode has no speed target).
+      bool stalled = !open_loop && stall_tick(ctl[i].ramped, vel[i], d, STALL_MIN_TARGET,
+                                               STALL_SPEED_FRAC, STALL_MIN_DUTY);
+      bool reversed = stalled && speed_along(ctl[i].ramped, vel[i]) < -STALL_REVERSE;
+      stall_ms[i] = stalled ? stall_ms[i] + tick_ms : 0;
+      reverse_ms[i] = reversed ? reverse_ms[i] + tick_ms : 0;
+      if (stall_ms[i] >= STALL_MS || reverse_ms[i] >= STALL_REVERSE_MS) {
+        char evt[32];
+        snprintf(evt, sizeof evt, "EVT STALL %s", WHEEL_NAME[i]);
+        enter_stop_state(ST_FAULT, evt);
+        return;
+      }
       set_motor(i, d);
     }
   } else if ((state == ST_ESTOP || state == ST_FAULT) && !vmot_back_reported &&

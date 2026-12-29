@@ -3,7 +3,7 @@
 // at runtime over serial (K, L, I, E commands) and saved to flash with W.
 #pragma once
 
-#define FW_VERSION "0.1.0"
+#define FW_VERSION "0.2.0"
 
 // ---------------------------------------------------------------- wheels
 // Wheel order everywhere (arrays, telemetry, P command): FL, RL, FR, RR.
@@ -62,6 +62,18 @@ static const uint8_t PIN_ENC_B[NUM_WHEELS] = {13, 15, 17, 19};
 #define NFAULT_TRIP_MS   100      // nFAULT low this long (with VMOT good) -> FAULT
 #define ESTOP_DEBOUNCE   2        // consecutive control ticks of low VMOT before ESTOP
 #define HW_WDT_MS        500      // hardware watchdog: firmware hang -> reboot -> drivers asleep
+
+// ---------------------------------------------------------------- stall / dead-encoder guard
+// Closed-loop (V) driving only. A wheel that is told to move and is getting real power,
+// but whose encoder says it is barely moving (or moving the wrong way), stops everything
+// and puts the board in FAULT with "EVT STALL <wheel>". Catches a cracked encoder wire,
+// a wrong enc_inv (the wheel runs away), and a jammed wheel. Re-arm with A.
+#define STALL_MIN_TARGET 0.3f    // rad/s: ignore tiny commands
+#define STALL_SPEED_FRAC 0.25f   // "barely moving" = under 25% of the target speed
+#define STALL_MIN_DUTY   200     // ...while the motor gets more than 20% PWM
+#define STALL_MS         1000    // for this long -> FAULT
+#define STALL_REVERSE    1.0f    // rad/s the wrong way: a runaway, so trip faster...
+#define STALL_REVERSE_MS 300     // ...after this long
 
 // ---------------------------------------------------------------- defaults (runtime-tunable)
 // Duty units: 1000 = 100% PWM.

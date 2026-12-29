@@ -80,7 +80,7 @@ Replies: `OK <cmd>` or `ERR <reason>` (`NOT_ARMED`, `NO_VMOT`, `FAULT`, `ARMED`,
 | `IMU t gx gy gz ax ay az` | 50 Hz | gyro rad/s (bias removed), accel m/s^2, in the GY-521's own axes |
 | `CTL t tgt0..3 duty0..3` | 50 Hz | only while armed: ramped targets and PWM duty, for tuning |
 | `STS t STATE vbat vmot i0 i1 i2 i3 flags enc_err` | 10 Hz | STATE is DISARMED / ARMED / ESTOP / FAULT; currents in A |
-| `EVT ...` | on change | `BOOT`, `ESTOP`, `FAULT`, `TIMEOUT`, `VMOT_OK`, `GYRO_CAL_DONE` |
+| `EVT ...` | on change | `BOOT`, `ESTOP`, `FAULT`, `STALL <wheel>`, `TIMEOUT`, `VMOT_OK`, `GYRO_CAL_DONE` |
 
 `flags` bits (hex): 0x001 CMD_TIMEOUT, 0x002 LOW_BATT (<10 V), 0x004 NFAULT, 0x008 NO_VMOT, 0x010 IMU_OK, 0x020 ADS_OK, 0x040 OPEN_LOOP, 0x080 CFG_FLASH, 0x100 GYRO_CAL.
 
@@ -91,6 +91,8 @@ Currents come from the DRV8874 IPROPI pins. They read roughly motor current x du
 Short blip every second = disarmed. Solid = armed. Fast blink = e-stop latched. Double blink = driver fault.
 
 A FAULT means a DRV8874 held its fault pin low for 100 ms with the motor rail present: overcurrent from a jammed or stalled wheel, a shorted motor lead, or overheating. Short blips (current-limit retries) are ignored. Fix the cause, then send `A`. Re-arming pulses nSLEEP, which clears latched driver faults.
+
+`EVT STALL <wheel>` also puts the board in FAULT. It means that wheel was told to move (at least 0.3 rad/s), its motor was getting more than 20% PWM, and its encoder read under a quarter of the target speed for 1 s, or read the wrong way at over 1 rad/s for 0.3 s. Without this check, a dead encoder makes the speed loop push that motor harder and harder. On the bench, a cracked RL encoder joint read 0 rad/s while its duty climbed to 670 and the wheel spun much faster than the others. Usual causes: a broken encoder wire or joint (A or B), a wrong `enc_inv` (run `dircheck` again), or a jammed wheel. The thresholds are `STALL_*` in `config.h`. Open-loop `P` commands are not checked.
 
 ## Tuning
 
