@@ -57,6 +57,16 @@ It waits up to 30 s for `/dev/amr_pico` and `/dev/rplidar`, picks up any `export
 3. In Foxglove: Open connection > Foxglove WebSocket > `ws://<pi-address>:8765`.
 4. Add a **3D** panel. Set the display frame to `base_footprint` for now, and `map` once SLAM is running. Turn on `/scan`, `/tf` and `/map`. If the robot model doesn't appear, add a URDF layer in the panel settings using the `/robot_description` topic.
 
+### Drive it from Foxglove
+
+The bridge lets Foxglove publish and call services too, so you can drive without a keyboard terminal:
+
+1. Add a **Call Service** panel: service `/amr_base/arm`, request `{}`, button text "Arm". Add a second one for `/amr_base/disarm`.
+2. Add a **Teleop** panel. In its settings set the topic to `/cmd_vel` and the **publish rate to 10 Hz** (the default is too slow: amr_base stops the wheels when `cmd_vel` is older than 0.5 s). Up/down = `linear-x` 0.2 / -0.2, left/right = `angular-z` 0.6 / -0.6.
+3. Optional: a **Plot** panel with `/battery.voltage`, and a **Raw Messages** panel on `/amr_base/state`.
+
+Hold an arrow to drive, the same as holding a key in teleop_twist_keyboard. Then use the layout menu to save it, so it comes back next time.
+
 ## First test: LiDAR + model (no drive board needed)
 
 ```
