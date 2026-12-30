@@ -53,15 +53,20 @@ Keep decimal points on numbers: ROS treats `1` as an int and rejects it for a fl
 
 ## Calibration (do these once, in order)
 
-1. **IMU axes.** The GY-521 plugs into a vertical socket, so it probably stands on its edge and its z axis isn't pointing up. Run `python3 amr_bench.py monitor` (node stopped) and do three slow hand motions. For each one, note which gyro number (x, y or z) moves and whether it goes + or -:
-   - spin the robot counter-clockwise, seen from above: that axis is the robot's **z**
-   - tip the nose down: that axis is the robot's **y**
-   - roll it so the left side lifts: that axis is the robot's **x**
+With the robot on the floor and the robot software running (auto-start service or `bringup.launch.py`), run these from a second terminal. Each one asks before it moves and before it saves the result into `config/base.yaml`. Ctrl+C or the e-stop stops it.
 
-   Then `imu_axes` is "x-entry,y-entry,z-entry", with a minus wherever the reading went negative. Example: the spin moved gyro x negative, nose-down moved z positive, and the roll moved y positive, so use `imu_axes: "y,z,-x"`. Heading only needs the z entry right; the other two matter later for robot_localization.
-2. **Wheel radius.** Drive straight about 2 m with teleop and tape-measure it. New radius = 0.065 x measured / odom x.
-3. **Track width.** Set `heading_source: wheels`, spin in place 3 full turns (watch a tape mark on the floor), and compare with the odom yaw. New track = 0.20 x odom turns / real turns. Skid-steer's effective track is usually wider than the tape measure says. Then switch back to `heading_source: imu`.
+```
+ros2 run amr_base calibrate imu        # which way the GY-521 sits -> imu_axes (no motors)
+ros2 run amr_base calibrate straight   # drives ~1 m forward -> wheel_radius
+ros2 run amr_base calibrate spin       # 2 turns each way in place -> track_width
+```
+
+1. **imu** reads gravity with the robot flat, then with the front lifted 3-5 cm (a book under the front wheels), and works out `imu_axes` from that.
+2. **straight** measures the real distance with the LiDAR if there's a wall or box 1.5-4 m straight ahead, otherwise it asks you to tape-measure how far the front axle moved. New radius = real distance / wheel angle.
+3. **spin** compares the gyro's rotation with the wheels' and gives the *effective* track width. It comes out wider than the tape-measured spacing because skid-steer wheels scrub sideways in a turn, and it's the number odometry needs. Keep the URDF's `track_width` as the real measured spacing (it only draws the model). Run `straight` before `spin`, since spin uses the wheel radius.
+
+Restart the robot software after saving (`sudo systemctl restart amr-bringup`). The math is in `amr_base/calib_math.py` and covered by `test/test_calib.py`, including all 24 ways the IMU can be mounted.
 
 ## Tests
 
-`python3 -m pytest test` covers kinematics, odometry, IMU remapping, reboot handling and the command logic, with no ROS or hardware needed.
+`python3 -m pytest test` covers kinematics, odometry, IMU remapping, reboot handling, the command logic and the calibration math, with no ROS or hardware needed.

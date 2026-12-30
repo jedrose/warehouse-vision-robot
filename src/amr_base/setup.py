@@ -23,6 +23,7 @@ setup(
     entry_points={
         "console_scripts": [
             "base_node = amr_base.base_node:main",
+            "calibrate = amr_base.calibrate:main",
         ],
     },
 )

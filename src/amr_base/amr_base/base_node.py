@@ -15,6 +15,7 @@ import math
 
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile
 from rclpy.executors import ExternalShutdownException
 
 from geometry_msgs.msg import Twist, TransformStamped
@@ -83,7 +84,9 @@ class BaseNode(Node):
         self.imu_pub = self.create_publisher(Imu, "imu/data_raw", 10)
         self.joint_pub = self.create_publisher(JointState, "joint_states", 10)
         self.batt_pub = self.create_publisher(BatteryState, "battery", 10)
-        self.state_pub = self.create_publisher(String, "~/state", 10)
+        # latched, so anything that subscribes later (e.g. the calibrate tool) gets the current state
+        latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.state_pub = self.create_publisher(String, "~/state", latched)
         self.diag_pub = self.create_publisher(DiagnosticArray, "diagnostics", 10)
         self.tf = TransformBroadcaster(self) if self.publish_tf else None
         self._last_state = None
